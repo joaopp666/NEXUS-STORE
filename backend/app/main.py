@@ -1,11 +1,31 @@
 
 from fastapi import FastAPI
+from sqlalchemy import text, inspect
+
+from app.database import engine, Base
+from app.models.user import User
+from app.models.product import Product
+from app.models.order import Order
+from app.models.order_item import OrderItem
+from app.routes.users import router as users_router
+from app.routes.products import router as products_router
+from app.routes import orders
 
 app = FastAPI(
     title="NEXUS STORE API",
     description="API REST da loja virtual NEXUS STORE",
     version="1.0.0"
 )
+
+# Registra as rotas
+app.include_router(users_router)
+app.include_router(products_router)
+app.include_router(orders.router)
+
+
+@app.on_event("startup")
+def create_tables():
+    Base.metadata.create_all(bind=engine)
 
 
 @app.get("/")
@@ -20,4 +40,29 @@ def home():
 def health_check():
     return {
         "status": "healthy"
+    }
+
+
+@app.get("/database")
+def database_check():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {
+            "database": "connected",
+            "status": "PostgreSQL funcionando!"
+        }
+
+    except Exception as error:
+        return {
+            "database": "disconnected",
+            "erro": str(error)
+        }
+
+
+@app.get("/database/tables")
+def list_tables():
+    return {
+        "tables": inspect(engine).get_table_names()
     }
