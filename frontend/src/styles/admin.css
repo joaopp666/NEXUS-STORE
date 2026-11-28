@@ -1,0 +1,69 @@
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover:not(:disabled){background:#a51f1f}
+.btn-danger-outline{background:var(--surface);color:var(--danger);border-color:#e5b3b3}
+.btn-danger-outline:hover:not(:disabled){background:var(--danger-soft);border-color:var(--danger)}
+
+.admin-shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh;background:var(--bg)}
+.admin-side{background:var(--ink);color:#cfd4df;display:flex;flex-direction:column;padding:1.2rem .9rem;position:sticky;top:0;height:100vh}
+.admin-side .logo{color:#fff}
+.admin-side .logo rect{fill:#1b1e26}
+.admin-brand{display:flex;align-items:center;gap:.6rem;padding:.2rem .5rem 1.4rem}
+.admin-tag{background:var(--blue);color:#fff;font-size:.7rem;font-weight:700;padding:.1rem .5rem;border-radius:var(--r-pill)}
+.admin-side nav{display:grid;gap:.2rem}
+.admin-side a,.admin-side-foot button{display:flex;gap:.7rem;align-items:center;padding:.65rem .8rem;border-radius:9px;color:inherit;font-weight:600;font-size:.92rem;border:0;background:none;width:100%;text-align:left;transition:background .15s,color .15s}
+.admin-side a:hover,.admin-side-foot button:hover{background:#1b1e26;color:#fff}
+.admin-side nav a.active{background:var(--blue);color:#fff}
+.admin-side-foot{margin-top:auto;display:grid;gap:.2rem;border-top:1px solid #23262f;padding-top:.8rem}
+.admin-main{min-width:0;display:flex;flex-direction:column}
+.admin-top{display:flex;align-items:center;gap:.8rem;padding:.8rem 1.5rem;background:var(--surface);border-bottom:1px solid var(--line);min-height:60px}
+.admin-menu{display:none}
+.admin-content{padding:1.5rem;max-width:1200px;width:100%}
+.admin-title{font-size:1.7rem;margin-bottom:1.2rem}
+.admin-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.2rem;flex-wrap:wrap}
+.admin-head .admin-title{margin:0}
+.admin-filters{display:flex;gap:.8rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap}
+.search-box{position:relative;flex:1;min-width:220px;max-width:380px}
+.search-box svg{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search-box .input{padding-left:2.3rem}
+.admin-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:1.2rem;align-items:start}
+.form-grid{grid-template-columns:1fr 1fr}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.kpi{display:flex;gap:.9rem;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.1rem}
+.kpi-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:var(--blue-soft);color:var(--blue);flex:none}
+.kpi > div{display:grid;min-width:0}
+.kpi strong{font-family:var(--font-display);font-size:1.4rem;overflow-wrap:anywhere}
+.top-list{display:grid;gap:1rem}
+.top-head{display:flex;justify-content:space-between;gap:1rem;font-size:.9rem;margin-bottom:.3rem}
+.bar{height:8px;background:var(--bg);border-radius:var(--r-pill);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--blue);border-radius:var(--r-pill)}
+
+.table-wrap{overflow-x:auto}
+.table{width:100%;border-collapse:collapse;font-size:.92rem}
+.table th{text-align:left;font-size:.8rem;color:var(--muted);font-weight:600;padding:.7rem 1rem;border-bottom:1px solid var(--line);white-space:nowrap}
+.table td{padding:.75rem 1rem;border-bottom:1px solid var(--line);vertical-align:middle}
+.table tbody tr:last-child td{border-bottom:0}
+.table tbody tr:hover{background:#fafbfc}
+.table .link{color:var(--blue);font-weight:700}
+.table .link:hover{text-decoration:underline}
+.row-actions{display:flex;gap:.2rem;justify-content:flex-end;align-items:center}
+.cell-product{display:flex;gap:.7rem;align-items:center;min-width:220px}
+.cell-product > div:last-child{display:grid}
+
+.modal-backdrop{position:fixed;inset:0;background:rgba(11,12,16,.55);display:grid;place-items:center;z-index:300;padding:1rem;animation:pop .14s ease-out}
+.modal{background:var(--surface);border-radius:var(--r-lg);padding:1.5rem;width:min(440px,100%);display:grid;gap:.5rem;box-shadow:var(--shadow-pop)}
+
+@media (max-width:1000px){
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .admin-grid,.form-grid{grid-template-columns:1fr}
+}
+@media (max-width:860px){
+  .admin-shell{grid-template-columns:1fr}
+  .admin-side{position:fixed;inset:0 auto 0 0;width:260px;z-index:100;transform:translateX(-100%);transition:transform .2s}
+  .admin-side.open{transform:none}
+  .admin-menu{display:grid}
+}
+@media (max-width:520px){
+  .kpi-grid{grid-template-columns:1fr}
+  .admin-content{padding:1rem}
+}
