@@ -58,11 +58,7 @@ export default function LoginPage() {
         <Link to="/cadastro" state={state?.from ? { from: state.from } : undefined}>Criar conta</Link>
       </div>
 
-      <div className="demo-box">
-        <strong>Contas de demonstração</strong><br />
-        Administrador: <code>{DEMO_ACCOUNTS.admin.email}</code> / <code>{DEMO_ACCOUNTS.admin.password}</code><br />
-        Cliente: <code>{DEMO_ACCOUNTS.customer.email}</code> / <code>{DEMO_ACCOUNTS.customer.password}</code>
-      </div>
+
     </AuthShell>
   );
 }

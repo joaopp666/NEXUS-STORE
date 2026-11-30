@@ -1,85 +1,171 @@
-// Futuro mapeamento: GET /products, GET /products/{id}, POST /products, PUT/PATCH /products/{id}, DELETE /products/{id}
-// Escrita é restrita ao administrador (simulação: no backend isso deve ser exigido por token/perfil).
-import { storage, delay } from './storage';
-import { authService, ServiceError } from './authService';
 
-const KEY = 'products';
-const read = () => storage.read(KEY, []);
+import { apiRequest } from './api';
+import { ServiceError } from './authService';
 
-function assertAdmin() {
-  const u = authService.getSessionUser();
-  if (!u || u.role !== 'admin') throw new ServiceError('Apenas administradores podem alterar produtos.');
-}
-
-const isUrl = (v) => { try { const u = new URL(v); return u.protocol === 'http:' || u.protocol === 'https:'; } catch { return false; } };
+const isUrl = (v) => {
+  try {
+    const u = new URL(v);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
 
 export function validateProduct(p) {
   const errors = {};
+
   if (!p.name?.trim()) errors.name = 'Informe o nome.';
   if (!p.shortDescription?.trim()) errors.shortDescription = 'Informe a descrição resumida.';
   if (!p.description?.trim()) errors.description = 'Informe a descrição completa.';
   if (!p.category) errors.category = 'Selecione a categoria.';
+
   const price = Number(p.price);
-  if (p.price === '' || p.price == null || Number.isNaN(price) || price <= 0) errors.price = 'Informe um preço maior que zero.';
-  if (p.oldPrice !== '' && p.oldPrice != null && (Number.isNaN(Number(p.oldPrice)) || Number(p.oldPrice) <= price)) {
+
+  if (p.price === '' || p.price == null || Number.isNaN(price) || price <= 0) {
+    errors.price = 'Informe um preço maior que zero.';
+  }
+
+  if (p.oldPrice !== '' && p.oldPrice != null &&
+      (Number.isNaN(Number(p.oldPrice)) || Number(p.oldPrice) <= price)) {
     errors.oldPrice = 'O preço anterior deve ser maior que o preço atual.';
   }
-  if (p.stock === '' || p.stock == null || !Number.isInteger(Number(p.stock)) || Number(p.stock) < 0) {
+
+  if (p.stock === '' || p.stock == null ||
+      !Number.isInteger(Number(p.stock)) || Number(p.stock) < 0) {
     errors.stock = 'Estoque deve ser um inteiro maior ou igual a zero.';
   }
-  if (p.image && !isUrl(p.image.trim())) errors.image = 'Informe uma URL válida (http ou https).';
+
+  if (p.image && !isUrl(p.image.trim())) {
+    errors.image = 'Informe uma URL válida (http ou https).';
+  }
+
   return errors;
 }
 
-const normalize = (p) => ({
-  ...p,
-  name: p.name.trim(),
-  shortDescription: p.shortDescription.trim(),
-  description: p.description.trim(),
-  price: Number(p.price),
-  oldPrice: p.oldPrice === '' || p.oldPrice == null ? null : Number(p.oldPrice),
-  stock: Number(p.stock),
-  image: p.image?.trim() || null,
-  popularity: Number.isFinite(Number(p.popularity)) ? Number(p.popularity) : 50,
-});
+function mapProduct(product) {
+  const description = product.description || '';
+
+  return {
+    id: String(product.id),
+    name: product.name,
+    shortDescription: description.length > 110
+      ? `${description.slice(0, 107)}...`
+      : description,
+    description,
+    category: product.category,
+    price: Number(product.price),
+    oldPrice: null,
+    stock: product.stock,
+    image: product.image_url,
+    popularity: 50,
+    featured: false,
+    active: product.is_active,
+    createdAt: product.created_at,
+  };
+}
+
+function toApiPayload(data) {
+  return {
+    name: data.name.trim(),
+    description: data.description.trim(),
+    price: Number(data.price),
+    stock: Number(data.stock),
+    category: data.category,
+    image_url: data.image?.trim() || null,
+  };
+}
+
+function handleError(error) {
+  if (error instanceof ServiceError) throw error;
+
+  const detail = error.message;
+
+  if (Array.isArray(detail)) {
+    throw new ServiceError(
+      detail.map((item) => item.msg).filter(Boolean).join(' ')
+    );
+  }
+
+  throw new ServiceError(
+    typeof detail === 'string' ? detail : 'Não foi possível concluir a operação.'
+  );
+}
 
 export const productService = {
-  async list() {
-    await delay(200);
-    return read();
-  },
+  async list(isAdmin = false) {
+  try {
+    const endpoint = isAdmin ? '/products/admin' : '/products/';
+    const products = await apiRequest(endpoint);
+
+    return products.map(mapProduct);
+  } catch (error) {
+    handleError(error);
+  }
+},
+
   async getById(id) {
-    return read().find((p) => p.id === id) || null;
+    try {
+      const product = await apiRequest(`/products/${Number(id)}`);
+      return mapProduct(product);
+    } catch (error) {
+      if (error.message?.includes('404')) return null;
+      handleError(error);
+    }
   },
+
   async create(data) {
-    assertAdmin();
-    await delay(300);
     const errors = validateProduct(data);
-    if (Object.keys(errors).length) throw new ServiceError('Corrija os campos destacados.', errors);
-    const product = {
-      popularity: 50, featured: false, active: true,
-      ...normalize(data),
-      id: `p-${Date.now().toString(36)}`,
-      createdAt: new Date().toISOString(),
-    };
-    storage.write(KEY, [...read(), product]);
-    return product;
+
+    if (Object.keys(errors).length) {
+      throw new ServiceError('Corrija os campos destacados.', errors);
+    }
+
+    try {
+      const product = await apiRequest('/products/', {
+        method: 'POST',
+        body: JSON.stringify(toApiPayload(data)),
+      });
+
+      return mapProduct(product);
+    } catch (error) {
+      handleError(error);
+    }
   },
+
   async update(id, changes) {
-    assertAdmin();
-    await delay(300);
-    const current = read().find((p) => p.id === id);
+    const current = await this.getById(id);
+
     if (!current) throw new ServiceError('Produto não encontrado.');
+
     const merged = { ...current, ...changes };
     const errors = validateProduct(merged);
-    if (Object.keys(errors).length) throw new ServiceError('Corrija os campos destacados.', errors);
-    const updated = normalize(merged);
-    storage.write(KEY, read().map((p) => (p.id === id ? updated : p)));
-    return updated;
+
+    if (Object.keys(errors).length) {
+      throw new ServiceError('Corrija os campos destacados.', errors);
+    }
+
+    try {
+      const product = await apiRequest(`/products/${Number(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          ...toApiPayload(merged),
+          is_active: merged.active,
+        }),
+      });
+
+      return mapProduct(product);
+    } catch (error) {
+      handleError(error);
+    }
   },
+
   async remove(id) {
-    assertAdmin();
-    // Pedidos antigos guardam um snapshot do produto (RN11), então a exclusão é segura.
-    storage.write(KEY, read().filter((p) => p.id !== id));
+    try {
+      return await apiRequest(`/products/${Number(id)}`, {
+        method: 'DELETE',
+      });
+    } catch (error) {
+      handleError(error);
+    }
   },
 };

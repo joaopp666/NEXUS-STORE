@@ -29,10 +29,25 @@ def create_product(
     return new_product
 
 
-# Listar produtos ativos
+# Listar produtos ativos (acesso público)
 @router.get("/", response_model=list[ProductResponse])
 def list_products(db: Session = Depends(get_db)):
     return db.query(Product).filter(Product.is_active == True).all()
+
+
+# Listar todos os produtos (somente administradores)
+@router.get("/admin", response_model=list[ProductResponse])
+def list_all_products(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Apenas administradores podem visualizar todos os produtos."
+        )
+
+    return db.query(Product).all()
 
 
 # Consultar produto pelo ID

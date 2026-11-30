@@ -25,8 +25,9 @@ export default function CheckoutPage() {
   const toast = useToast();
   const navigate = useNavigate();
 
-  const [address, setAddress] = useState(() => ({ ...EMPTY_ADDRESS, ...(user.addresses[0] || {}) }));
-  const [saveAddress, setSaveAddress] = useState(user.addresses.length === 0);
+  const addresses = user.addresses || [];
+  const [address, setAddress] = useState(() => ({ ...EMPTY_ADDRESS, ...(addresses[0] || {}) }));
+  const [saveAddress, setSaveAddress] = useState(addresses.length === 0);
   const [method, setMethod] = useState('');
   const [card, setCard] = useState(EMPTY_CARD);
   const [errors, setErrors] = useState({ address: {}, card: {}, method: '' });
@@ -49,7 +50,7 @@ export default function CheckoutPage() {
   const stockProblem = lines.some((l) => !isAvailable(l.product) || l.quantity > l.product.stock);
 
   const pickSaved = (e) => {
-    const found = user.addresses.find((a) => a.id === e.target.value);
+    const found = addresses.find((a) => a.id === e.target.value);
     setAddress(found ? { ...EMPTY_ADDRESS, ...found } : { ...EMPTY_ADDRESS });
   };
 
@@ -94,11 +95,11 @@ export default function CheckoutPage() {
 
           <section className="panel">
             <h2 className="panel-title">Endereço de entrega</h2>
-            {user.addresses.length > 0 && (
+            {addresses.length > 0 && (
               <div className="field">
                 <label htmlFor="saved">Endereço salvo</label>
-                <select id="saved" className="input" onChange={pickSaved} defaultValue={user.addresses[0].id}>
-                  {user.addresses.map((a) => <option key={a.id} value={a.id}>{a.street}, {a.number} — {a.city}/{a.state}</option>)}
+                <select id="saved" className="input" onChange={pickSaved} defaultValue={addresses[0].id}>
+                  {addresses.map((a) => <option key={a.id} value={a.id}>{a.street}, {a.number} — {a.city}/{a.state}</option>)}
                   <option value="">Usar outro endereço</option>
                 </select>
               </div>

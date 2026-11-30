@@ -1,13 +1,8 @@
-// Futuro mapeamento: POST /auth/login, POST /auth/register, POST /auth/logout, GET /auth/me
-// IMPORTANTE: esta autenticação é uma SIMULAÇÃO. A autorização real (JWT, sessões, permissões por
-// perfil) deve ser implementada e validada pelo backend. O front apenas esconde/exibe interfaces.
-import { storage, delay } from './storage';
-import { readUsers, writeUsers, sanitizeUser } from './userStore';
-import { demoHash } from '../utils/hash';
-import { onlyDigits } from '../utils/masks';
+
+import { apiRequest } from './api';
 import { validateRegister } from '../utils/validators';
 
-const SESSION_KEY = 'session';
+const TOKEN_KEY = 'nexus:token';
 
 export class ServiceError extends Error {
   constructor(message, fields = {}) {
@@ -16,54 +11,83 @@ export class ServiceError extends Error {
   }
 }
 
+function getErrorMessage(error) {
+  if (typeof error === 'string') return error;
+
+  if (Array.isArray(error)) {
+    return error.map((item) => item.msg).filter(Boolean).join(' ');
+  }
+
+  return 'Não foi possível concluir a operação.';
+}
+
 export const authService = {
   async login(email, password) {
-    await delay(600);
-    const user = readUsers().find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (!user || user.passwordHash !== demoHash(password)) {
-      throw new ServiceError('E-mail ou senha incorretos.');
+    try {
+      const result = await apiRequest('/users/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      });
+
+      localStorage.setItem(TOKEN_KEY, result.access_token);
+
+      try {
+        return await apiRequest('/users/me');
+      } catch (error) {
+        localStorage.removeItem(TOKEN_KEY);
+        throw error;
+      }
+    } catch (error) {
+      throw new ServiceError(
+        getErrorMessage(error.message) || 'Não foi possível entrar.'
+      );
     }
-    storage.write(SESSION_KEY, { userId: user.id });
-    return sanitizeUser(user);
   },
 
   async register(values) {
-    await delay(600);
     const errors = validateRegister(values);
-    if (Object.keys(errors).length) throw new ServiceError('Corrija os campos destacados.', errors);
 
-    const users = readUsers();
-    if (users.some((u) => u.email.toLowerCase() === values.email.trim().toLowerCase())) {
-      throw new ServiceError('Este e-mail já está cadastrado.', { email: 'Este e-mail já está cadastrado.' });
+    if (Object.keys(errors).length) {
+      throw new ServiceError('Corrija os campos destacados.', errors);
     }
-    const user = {
-      id: `u-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-      name: values.name.trim(),
-      email: values.email.trim().toLowerCase(),
-      cpf: onlyDigits(values.cpf),
-      phone: onlyDigits(values.phone),
-      role: 'customer', // o cadastro público NUNCA cria administradores
-      passwordHash: demoHash(values.password),
-      addresses: [],
-      createdAt: new Date().toISOString(),
-    };
-    writeUsers([...users, user]);
-    return sanitizeUser(user);
+
+    try {
+      return await apiRequest('/users/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: values.name.trim(),
+          email: values.email.trim().toLowerCase(),
+          password: values.password,
+        }),
+      });
+    } catch (error) {
+      throw new ServiceError(
+        getErrorMessage(error.message) || 'Não foi possível criar a conta.'
+      );
+    }
   },
 
-  async requestPasswordReset(email) {
-    await delay(600);
-    // Simulação: nenhum e-mail é enviado. Resposta idêntica exista ou não a conta (evita enumeração de usuários).
-    return { email: email.trim() };
+  async requestPasswordReset() {
+    throw new ServiceError('A recuperação de senha ainda não está disponível.');
   },
 
   async logout() {
-    storage.remove(SESSION_KEY);
+    localStorage.removeItem(TOKEN_KEY);
   },
 
-  getSessionUser() {
-    const session = storage.read(SESSION_KEY);
-    if (!session) return null;
-    return sanitizeUser(readUsers().find((u) => u.id === session.userId));
+  async getSessionUser() {
+    const token = localStorage.getItem(TOKEN_KEY);
+
+    if (!token) return null;
+
+    try {
+      return await apiRequest('/users/me');
+    } catch (error) {
+      localStorage.removeItem(TOKEN_KEY);
+      return null;
+    }
   },
 };

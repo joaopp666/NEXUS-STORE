@@ -36,20 +36,21 @@ export function validateLogin({ email, password }) {
   return errors;
 }
 
-export function validateRegister({ name, email, cpf, phone, password, confirmPassword }) {
+export function validateRegister({ name, email, password, confirmPassword }) {
   const errors = {};
-  if (!name.trim()) errors.name = 'Informe seu nome completo.';
-  else if (name.trim().split(/\s+/).length < 2) errors.name = 'Informe nome e sobrenome.';
+
+  if (!name.trim()) errors.name = 'Informe seu nome.';
+  else if (name.trim().length < 3) errors.name = 'O nome deve ter pelo menos 3 caracteres.';
+
   if (!email.trim()) errors.email = 'Informe seu e-mail.';
   else if (!isValidEmail(email)) errors.email = 'Informe um e-mail válido.';
-  if (!cpf.trim()) errors.cpf = 'Informe seu CPF.';
-  else if (!isValidCpf(cpf)) errors.cpf = 'CPF inválido.';
-  if (!phone.trim()) errors.phone = 'Informe seu telefone.';
-  else if (!isValidPhone(phone)) errors.phone = 'Informe um telefone com DDD.';
+
   if (!password) errors.password = 'Crie uma senha.';
-  else if (!isStrongPassword(password)) errors.password = 'A senha não atende aos critérios abaixo.';
+  else if (password.length < 8) errors.password = 'A senha deve ter pelo menos 8 caracteres.';
+
   if (!confirmPassword) errors.confirmPassword = 'Confirme a senha.';
   else if (confirmPassword !== password) errors.confirmPassword = 'As senhas não coincidem.';
+
   return errors;
 }
 

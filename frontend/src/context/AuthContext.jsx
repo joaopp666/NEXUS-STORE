@@ -1,11 +1,37 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+
 import { authService } from '../services/authService';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  // A sessão é lida de forma síncrona na primeira renderização (evita "piscar" a tela de login).
-  const [user, setUser] = useState(() => authService.getSessionUser());
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Verifica se existe uma sessão válida no backend.
+  useEffect(() => {
+    let active = true;
+
+    authService.getSessionUser()
+      .then((currentUser) => {
+        if (active) setUser(currentUser);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const login = useCallback(async (email, password) => {
     const u = await authService.login(email, password);
@@ -13,24 +39,39 @@ export function AuthProvider({ children }) {
     return u;
   }, []);
 
-  const register = useCallback((values) => authService.register(values), []);
+  const register = useCallback(
+    (values) => authService.register(values),
+    []
+  );
 
   const logout = useCallback(async () => {
     await authService.logout();
     setUser(null);
   }, []);
 
-  // Relê o usuário da sessão (usado após editar o perfil).
-  const refreshUser = useCallback(() => setUser(authService.getSessionUser()), []);
+  // Atualiza os dados do usuário consultando o backend.
+  const refreshUser = useCallback(async () => {
+    const currentUser = await authService.getSessionUser();
+    setUser(currentUser);
+    return currentUser;
+  }, []);
 
   const value = useMemo(() => ({
     user,
+    loading,
     isAuthenticated: Boolean(user),
     isAdmin: user?.role === 'admin',
-    login, register, logout, refreshUser,
-  }), [user, login, register, logout, refreshUser]);
+    login,
+    register,
+    logout,
+    refreshUser,
+  }), [user, loading, login, register, logout, refreshUser]);
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export const useAuth = () => useContext(AuthContext);
